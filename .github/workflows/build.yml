@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and AAB
 
 on:
   push:
@@ -13,32 +13,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Build Android APK
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: build_apk
         with:
-          python-version: '3.10'
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev aidl
-
-      - name: Install Buildozer and Cython
-        run: |
-          pip install --upgrade pip
-          pip install buildozer cython==0.29.36
-
-      - name: Fix Android SDK Build-Tools
-        run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk/build-tools/33.0.2
-          ln -s $(which aidl) ~/.buildozer/android/platform/android-sdk/build-tools/33.0.2/aidl
-
-      - name: Build APK
-        run: |
-          yes | buildozer -v android debug
+          command: buildozer android debug
+          buildozer_version: master
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: turtle-game-apk
-          path: bin/*.apk
+          path: ${{ steps.build_apk.outputs.filename }}
+
+      - name: Build Android AAB for Google Play
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: build_aab
+        with:
+          command: buildozer android release
+          buildozer_version: master
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: turtle-game-aab
+          path: bin/*.aab
